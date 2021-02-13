@@ -1,7 +1,7 @@
 #include<iomanip>
 #include<iostream>
 #include<fstream>
-#include<adlp.h>
+#include<dynamic/adlp.h>
 
 using namespace std;
 
@@ -80,19 +80,6 @@ int main(int argc, char *argv[]) {
   filter(src_img_aos, dst_img);
   dump("img_adlp_aos.txt", dst_img, num_pixels);
 
-  /* SoA */
-  ADLP<float, float, float> src_img_soa(num_pixels, num_pixels);
-
-  /* initialization code identical as AoS */
-  for (unsigned i = 0; i < num_pixels; i++) {
-    src_img_soa.set(i, 0, 1.5f);
-    src_img_soa.set(i, 1, (i + 1) * 0.3f);
-    src_img_soa.set(i, 2, 1.5f);
-  }
-
-  /* same filter function works with SoA layout */
-  filter(src_img_soa, dst_img);
-  dump("img_adlp_soa.txt", dst_img, num_pixels);
-
   return 0;
 }
+

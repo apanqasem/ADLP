@@ -3,9 +3,9 @@
 #include <cmath>
 #include <random>
 #include <sys/time.h>
-#include <adlp.h>
+#include <static_params/adlp.h>
 
-using Data = ADLP<double, double, double, double, double, double, double, double, double, double>;
+using Data = ADLP<1, 1, 1, double, double, double, double, double, double, double, double, double, double>;
 
 static const int mass = 0, posx = 1, posy = 2, posz = 3, velx = 4, vely = 5, velz = 6, accx = 7, accy = 8, accz = 9;
 
@@ -134,7 +134,7 @@ static void integrate(const int nbodies, Data& data, const double dthf)
 
 int main(int argc, char* argv[])
 {
-  printf("n-body simulation\n");
+  printf("n-body simulation [ADLP AoS]\n");
 
   if (argc != 3) {printf("USAGE: %s number_of_bodies number_of_timesteps\n", argv[0]); exit(-1);}
   const int nbodies = atoi(argv[1]);

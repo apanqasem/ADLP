@@ -3,11 +3,13 @@
 #include <cmath>
 #include <random>
 #include <sys/time.h>
-#include <adlp.h>
+#include <static_params/adlp.h>
 
-using Data = ADLP<1, 1, 1, double, double, double, double, double, double, double, double, double, double>;
+using Data1 = ADLP<1, 1, 1, double, double, double, double>;
+using Data2 = ADLP<1, 1, 1, double, double, double, double, double, double>;
 
-static const int mass = 0, posx = 1, posy = 2, posz = 3, velx = 4, vely = 5, velz = 6, accx = 7, accy = 8, accz = 9;
+static const int mass = 0, posx = 1, posy = 2, posz = 3;
+static const int velx = 0, vely = 1, velz = 2, accx = 3, accy = 4, accz = 5;
 
 /******************************************************************************/
 
@@ -22,12 +24,12 @@ static double drnd()
 
 // input generator (based on SPLASH-2 code at https://github.com/staceyson/splash2/blob/master/codes/apps/barnes/util.C)
 
-static void generateInput(const int nbodies, Data& data)
+static void generateInput(const int nbodies, Data1& data1, Data2& data2)
 {
   const double rsc = (3 * 3.1415926535897932384626433832795) / 16;
   const double vsc = sqrt(1.0 / rsc);
   for (int i = 0; i < nbodies; i++) {
-    data.set(i, mass, 1.0 / nbodies);
+    data1.set(i, mass, 1.0 / nbodies);
     const double r = 1.0 / sqrt(pow(drnd() * 0.999, -2.0 / 3.0) - 1);
     double x, y, z, sq;
     do {
@@ -37,9 +39,9 @@ static void generateInput(const int nbodies, Data& data)
       sq = x * x + y * y + z * z;
     } while (sq > 1.0);
     double scale = rsc * r / sqrt(sq);
-    data.set(i, posx, x * scale);
-    data.set(i, posy, y * scale);
-    data.set(i, posz, z * scale);
+    data1.set(i, posx, x * scale);
+    data1.set(i, posy, y * scale);
+    data1.set(i, posz, z * scale);
 
     do {
       x = drnd();
@@ -53,15 +55,15 @@ static void generateInput(const int nbodies, Data& data)
       sq = x * x + y * y + z * z;
     } while (sq > 1.0);
     scale = vsc * v / sqrt(sq);
-    data.set(i, velx, x * scale);
-    data.set(i, vely, y * scale);
-    data.set(i, velz, z * scale);
+    data2.set(i, velx, x * scale);
+    data2.set(i, vely, y * scale);
+    data2.set(i, velz, z * scale);
   }
 
   for (int i = 0; i < nbodies; i++) {
-    data.set(i, accx, 0.0);
-    data.set(i, accy, 0.0);
-    data.set(i, accz, 0.0);
+    data2.set(i, accx, 0.0);
+    data2.set(i, accy, 0.0);
+    data2.set(i, accz, 0.0);
   }
 }
 
@@ -69,38 +71,38 @@ static void generateInput(const int nbodies, Data& data)
 /*** compute force ************************************************************/
 /******************************************************************************/
 
-static void calcForce(const int nbodies, Data& data, const int step, const double dthf, const double epssq)
+static void calcForce(const int nbodies, Data1& data1, Data2& data2, const int step, const double dthf, const double epssq)
 {
   for (int i = 0; i < nbodies; i++) {
-    const double px = data.get<double>(i, posx);
-    const double py = data.get<double>(i, posy);
-    const double pz = data.get<double>(i, posz);
+    const double px = data1.get<double>(i, posx);
+    const double py = data1.get<double>(i, posy);
+    const double pz = data1.get<double>(i, posz);
 
     double ax = 0.0;
     double ay = 0.0;
     double az = 0.0;
 
     for (int j = 0; j < nbodies; j++) {
-      const double dx = data.get<double>(j, posx) - px;
-      const double dy = data.get<double>(j, posy) - py;
-      const double dz = data.get<double>(j, posz) - pz;
+      const double dx = data1.get<double>(j, posx) - px;
+      const double dy = data1.get<double>(j, posy) - py;
+      const double dz = data1.get<double>(j, posz) - pz;
       double tmp = dx * dx + dy * dy + dz * dz;
       tmp = 1.0 / sqrtf(tmp + epssq);
-      tmp = data.get<double>(j, mass) * tmp * tmp * tmp;
+      tmp = data1.get<double>(j, mass) * tmp * tmp * tmp;
       ax += dx * tmp;
       ay += dy * tmp;
       az += dz * tmp;
     }
 
     if (step > 0) {
-      data.set(i, velx, data.get<double>(i, velx) + (ax - data.get<double>(i, accx)) * dthf);
-      data.set(i, vely, data.get<double>(i, vely) + (ay - data.get<double>(i, accy)) * dthf);
-      data.set(i, velz, data.get<double>(i, velz) + (az - data.get<double>(i, accz)) * dthf);
+      data2.set(i, velx, data2.get<double>(i, velx) + (ax - data2.get<double>(i, accx)) * dthf);
+      data2.set(i, vely, data2.get<double>(i, vely) + (ay - data2.get<double>(i, accy)) * dthf);
+      data2.set(i, velz, data2.get<double>(i, velz) + (az - data2.get<double>(i, accz)) * dthf);
     }
 
-    data.set(i, accx, ax);
-    data.set(i, accy, ay);
-    data.set(i, accz, az);
+    data2.set(i, accx, ax);
+    data2.set(i, accy, ay);
+    data2.set(i, accz, az);
   }
 }
 
@@ -108,25 +110,25 @@ static void calcForce(const int nbodies, Data& data, const int step, const doubl
 /*** advance bodies ***********************************************************/
 /******************************************************************************/
 
-static void integrate(const int nbodies, Data& data, const double dthf)
+static void integrate(const int nbodies, Data1& data1, Data2& data2, const double dthf)
 {
   const double dtime = dthf * 2.0;
   for (int i = 0; i < nbodies; i++) {
-    const double dvelx = data.get<double>(i, accx) * dthf;
-    const double dvely = data.get<double>(i, accy) * dthf;
-    const double dvelz = data.get<double>(i, accz) * dthf;
+    const double dvelx = data2.get<double>(i, accx) * dthf;
+    const double dvely = data2.get<double>(i, accy) * dthf;
+    const double dvelz = data2.get<double>(i, accz) * dthf;
 
-    const double velhx = data.get<double>(i, velx) + dvelx;
-    const double velhy = data.get<double>(i, vely) + dvely;
-    const double velhz = data.get<double>(i, velz) + dvelz;
+    const double velhx = data2.get<double>(i, velx) + dvelx;
+    const double velhy = data2.get<double>(i, vely) + dvely;
+    const double velhz = data2.get<double>(i, velz) + dvelz;
 
-    data.set(i, posx, data.get<double>(i, posx) + velhx * dtime);
-    data.set(i, posy, data.get<double>(i, posy) + velhy * dtime);
-    data.set(i, posz, data.get<double>(i, posz) + velhz * dtime);
+    data1.set(i, posx, data1.get<double>(i, posx) + velhx * dtime);
+    data1.set(i, posy, data1.get<double>(i, posy) + velhy * dtime);
+    data1.set(i, posz, data1.get<double>(i, posz) + velhz * dtime);
 
-    data.set(i, velx, velhx + dvelx);
-    data.set(i, vely, velhy + dvely);
-    data.set(i, velz, velhz + dvelz);
+    data2.set(i, velx, velhx + dvelx);
+    data2.set(i, vely, velhy + dvely);
+    data2.set(i, velz, velhz + dvelz);
   }
 }
 
@@ -134,7 +136,7 @@ static void integrate(const int nbodies, Data& data, const double dthf)
 
 int main(int argc, char* argv[])
 {
-  printf("n-body simulation [ADLP AoS]\n");
+  printf("n-body simulation [ADLP Grouped]\n");
 
   if (argc != 3) {printf("USAGE: %s number_of_bodies number_of_timesteps\n", argv[0]); exit(-1);}
   const int nbodies = atoi(argv[1]);
@@ -145,22 +147,23 @@ int main(int argc, char* argv[])
 
   const double dthf = 0.025 * 0.5;
   const double epssq = 0.05 * 0.05;
-  Data data(nbodies);  //, 2, 4, 2);
-  generateInput(nbodies, data);
+  Data1 data1(nbodies);
+  Data2 data2(nbodies);
+  generateInput(nbodies, data1, data2);
 
   timeval starttime, endtime;
   gettimeofday(&starttime, NULL);
 
   for (int step = 0; step < timesteps; step++) {
-    calcForce(nbodies, data, step, dthf, epssq);
-    integrate(nbodies, data, dthf);
+    calcForce(nbodies, data1, data2, step, dthf, epssq);
+    integrate(nbodies, data1, data2, dthf);
   }
 
   gettimeofday(&endtime, NULL);
   const double runtime = endtime.tv_sec + endtime.tv_usec / 1000000.0 - (starttime.tv_sec + starttime.tv_usec / 1000000.0);
   printf("compute time: %.3f s\n", runtime);
 
-  for (int i = 0; i < 1; i++) printf("%.2e %.2e %.2e\n", data.get<double>(i, posx), data.get<double>(i, posy), data.get<double>(i, posz));
+  for (int i = 0; i < 1; i++) printf("%.2e %.2e %.2e\n", data1.get<double>(i, posx), data1.get<double>(i, posy), data1.get<double>(i, posz));
 
   return 0;
 }

@@ -3,7 +3,7 @@
 #include <cmath>
 #include <random>
 #include <sys/time.h>
-#include <adlp.h>
+#include <static_params/adlp.h>
 
 using Data = ADLP<1, 1, -1, double, double, double, double, double, double, double, double, double, double>;
 
