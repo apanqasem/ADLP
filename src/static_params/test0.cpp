@@ -52,7 +52,7 @@ int main() {
   cout << char_val << endl;
 
   /* Striding */
-  ADLP<2, 4, 2, float, char, int> D(100);
+  ADLP<2, 4, -1, float, char, int> D(100);
   D.dump_params(true);
 
   char_val = 'B';

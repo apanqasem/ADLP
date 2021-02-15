@@ -9,6 +9,15 @@
 #include<iostream>
 #include<tuple>
 
+/* 
+ * Parameter constraints
+ * 
+ * Let N = number of entries 
+ * 
+ *  1. P must evenly divide N   
+ *  2. S must evenly divide N and <= N/2
+ */
+
 template <unsigned P = 1, unsigned B = 1, int S = 1, class ... Types>
 class ADLP {
 public:
@@ -21,7 +30,7 @@ public:
 
   unsigned getPackingFactor() { return packing;}; 
   unsigned getBlockSize(){ return block; };
-  unsigned getStride() { return stride; };
+  int getStride() { return stride; };
 
   size_t getObjectSize() { return object_size; }
   size_t getBaseObjectSize() { return base_object_size; }
