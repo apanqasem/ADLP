@@ -5,7 +5,7 @@
 #include <sys/time.h>
 #include <static_params/adlp.h>
 
-using Data = ADLP<1, 1, -1, double, double, double, double, double, double, double, double, double, double>;
+using Data = ADLP<-1, 1, 1, double, double, double, double, double, double, double, double, double, double>;
 
 static const int mass = 0, posx = 1, posy = 2, posz = 3, velx = 4, vely = 5, velz = 6, accx = 7, accy = 8, accz = 9;
 

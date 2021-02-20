@@ -20,26 +20,68 @@ calcFieldSizes(size_t v[], std::tuple<Types...>& fields) {
  *********************/
 
 /* helper function called at construction */
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 void ADLP<P, B, S, Types ...>::calcObjSize() {  
   int total_size = 0;
   for (unsigned i = 0; i < num_fields; i++)
     total_size += field_sizes[i];
   base_object_size = total_size;
-  object_size = total_size * packing;
+  /* packing size is set to number of objects (i.e., all objects are packed) */
+  if (packing == -1) 
+    object_size = base_object_size * num_objects;
+  else
+    object_size = base_object_size * packing;
+    
 }  
 
-template <unsigned P, unsigned B, int S, class  ... Types>
-ADLP<P, B, S, Types ...>::ADLP(size_t n) {
+template <int P, int B, int S, class  ... Types>
+ADLP<P, B, S, Types ...>::ADLP(int n) {
   num_objects = n;
+  if (packing == 0 || block == 0 || stride == 0) {
+    cerr << "Fatal error: illegal parameter" << endl;
+    cerr << "ADLP parameters cannot be 0" << endl;
+    exit(0);
+  }
+  if (packing > n) {
+    cerr << "Fatal error: invalid packing size " << packing << endl;
+    cerr << "Packing size is must be <= number of objects" << endl;
+    exit(0);
+  }
+  if (block > n) {
+    cerr << "Fatal error: invalid block size " << block << endl;
+    cerr << "Block size must be <= number of objects" << endl;
+    exit(0);
+  }
+  if (stride > n) {
+    cerr << "Fatal error: invalid stride " << stride << endl;
+    cerr << "Stride must evenly divide number of objects and must be <= number of objects / 2" << endl;
+    exit(0);
+  }
+  if ((packing > (n / stride)) || (packing == -1 && stride > 1)) {
+    /* stride takes precedence over packing */
+    cerr << "Fatal Error: unsupported packing size" << endl;
+    exit(0);
+  }
+
   calcFieldSizes(field_sizes, fields);
   calcObjSize();
+
+
   unsigned fbo = 0;
   field_base_offsets[0] = 0;
   for (unsigned k = 0; k < num_fields - 1; k++) {
-    fbo += field_sizes[k] * packing;
+    if (packing == -1) 
+      fbo += field_sizes[k] * num_objects;
+    else
+      fbo += field_sizes[k] * packing;
+      
     field_base_offsets[k + 1] = fbo; 
   }
+  /* 
+   * @apan 02/15/21
+   * stride == -1 is meant to specify a stride of size N 
+   * feature is currently unused; may incorporate in future 
+   */ 
   if (stride == -1) {
     stride_set_size = base_object_size;
   } else {
@@ -52,7 +94,7 @@ ADLP<P, B, S, Types ...>::ADLP(size_t n) {
 /********************* 
  *   Destructors    *
  *********************/
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 ADLP<P, B, S, Types ...>::~ADLP() {
   operator delete(base_ptr);
 }
@@ -61,7 +103,7 @@ ADLP<P, B, S, Types ...>::~ADLP() {
 /**************** 
  *   Getters    *
  ****************/
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 auto ADLP<P, B, S, Types ...>::get(int i, int j) {
   int index = get_index(i, j); 
@@ -69,7 +111,7 @@ auto ADLP<P, B, S, Types ...>::get(int i, int j) {
   return *((T *) elem_ptr);  
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 auto ADLP<P, B, S, Types ...>::get_from_block(int t, int i, int j) {
   int index = get_index(t, i, j); 
@@ -80,7 +122,7 @@ auto ADLP<P, B, S, Types ...>::get_from_block(int t, int i, int j) {
   return *((T *) elem_ptr);  
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 auto ADLP<P, B, S, Types...>::operator()(int i, int j) {
   int index = get_index(i, j); 
@@ -91,7 +133,7 @@ auto ADLP<P, B, S, Types...>::operator()(int i, int j) {
 /**************** 
  *   Setters    *
  ****************/
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 void ADLP<P, B, S, Types ...>::set(int i, int j, T val) {
   int index = get_index(i, j);
@@ -103,7 +145,7 @@ void ADLP<P, B, S, Types ...>::set(int i, int j, T val) {
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 void ADLP<P, B, S, Types ...>::set_in_block(int t, int i, int j, T val) {
   int index = get_index(t, i, j);
@@ -115,7 +157,7 @@ void ADLP<P, B, S, Types ...>::set_in_block(int t, int i, int j, T val) {
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 auto& ADLP<P, B, S, Types...>::operator()(int i, int j) {
   int index = get_index(i, j); 
   void *elem_ptr = base_ptr + index;
@@ -128,14 +170,14 @@ auto& ADLP<P, B, S, Types...>::operator()(int i, int j) {
 /******************************* 
  *         Indexing            *
  *******************************/
-template<unsigned P, unsigned B, int S, class  ... Types>
+template<int P, int B, int S, class  ... Types>
 template<std::size_t i,
 	 typename std::enable_if<(i == sizeof...(Types)), void>::type* dummy>
 auto ADLP<P, B, S, Types...>::adlp_get(void *elem_ptr, int field_index) {
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template<std::size_t i,
 	  typename std::enable_if<(i < sizeof...(Types)), void>::type* dummy>
 auto ADLP<P, B, S, Types...>::adlp_get(void *elem_ptr, int field_index) {
@@ -147,12 +189,17 @@ auto ADLP<P, B, S, Types...>::adlp_get(void *elem_ptr, int field_index) {
   adlp_get<i + 1>(elem_ptr, field_index);
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
   int stride_set;
   unsigned stride_set_base_offset;
   unsigned object_base_offset; 
   int field_offset; 
+  /* 
+   * @apan 02/15/21
+   * stride == -1 is meant to specify a stride of size N 
+   * feature is currently unused; may incorporate in future 
+   */ 
   if (stride == -1) {
     stride_set = i;
     stride_set_base_offset = stride_set * stride_set_size;
@@ -160,10 +207,17 @@ int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
     field_offset = 0;
   }
   else {
-    stride_set = stride > 1 ? i % stride : 0;
+    //    stride_set = stride > 1 ? i % stride : 0;
+    stride_set = i % stride;
     stride_set_base_offset = stride_set * stride_set_size;
-    object_base_offset = ((i / stride) / packing) * object_size;
-    field_offset = ((i / stride) % packing) * field_sizes[j];
+    if (packing == -1) {
+      object_base_offset = ((i / stride) / num_objects) * object_size;
+      field_offset = ((i / stride) % num_objects) * field_sizes[j];
+    }
+    else {
+      object_base_offset = ((i / stride) / packing) * object_size;
+      field_offset = ((i / stride) % packing) * field_sizes[j];
+    }
   }
 #ifdef DEBUG
     cout << "stride set offset = " << stride_set_base_offset << endl;
@@ -175,9 +229,15 @@ int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
 }
 
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 int ADLP<P, B, S, Types ...>::get_index(int t, int i, int j) {
-  unsigned block_base_offset = t * block * base_object_size; 
+  unsigned block_base_offset;
+  /* block size is set to number of objects */
+  if (block == -1)
+    block_base_offset = t * num_objects * base_object_size; 
+  else
+    block_base_offset = t * block * base_object_size; 
+    
   return block_base_offset + get_index(i, j);
 }
 
@@ -191,7 +251,7 @@ int ADLP<P, B, S, Types ...>::get_index(int t, int i, int j) {
 /*
  * Dump ADLP parameters to stdout 
  */
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 void ADLP<P, B, S, Types...>::dump_params(bool verbose) {
   if (verbose) {
     cout << endl << "*** ADLP object ***" << endl; 
@@ -207,7 +267,7 @@ void ADLP<P, B, S, Types...>::dump_params(bool verbose) {
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 void ADLP<P, B, S, Types...>::printFieldSizes() {
   int total_size = 0;
   for (unsigned i = 0; i < num_fields; i++)

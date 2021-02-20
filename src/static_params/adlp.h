@@ -14,22 +14,22 @@
  * 
  * Let N = number of entries 
  * 
- *  1. P must evenly divide N   
- *  2. S must evenly divide N and <= N/2
+ *  1. 0 < P <= N or P == -1     
+ *  2. 0 < B <= N or B == -1
+ *  3. 0 < S <= N or S == -1
  */
-
-template <unsigned P = 1, unsigned B = 1, int S = 1, class ... Types>
+template <int P = 1, int B = 1, int S = 1, class ... Types>
 class ADLP {
 public:
 
-  ADLP(size_t = 1);
+  ADLP(int = 1);
   ~ADLP();
 
   unsigned getNumFields() { return num_fields; }
   unsigned getNumObjects() { return num_objects; }
 
-  unsigned getPackingFactor() { return packing;}; 
-  unsigned getBlockSize(){ return block; };
+  int getPackingFactor() { return packing;}; 
+  int getBlockSize(){ return block; };
   int getStride() { return stride; };
 
   size_t getObjectSize() { return object_size; }
@@ -74,8 +74,8 @@ private:
   int get_index(int i, int j);
   int get_index(int t, int i, int j);
   
-  static const unsigned packing = P;
-  static const unsigned block = B;
+  static const int packing = P;
+  static const int block = B;
   static const int stride = S;
   unsigned stride_set_size;
 
