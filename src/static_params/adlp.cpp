@@ -65,8 +65,6 @@ ADLP<P, B, S, Types ...>::ADLP(int n) {
 
   calcFieldSizes(field_sizes, fields);
   calcObjSize();
-
-
   unsigned fbo = 0;
   field_base_offsets[0] = 0;
   for (unsigned k = 0; k < num_fields - 1; k++) {
@@ -74,7 +72,6 @@ ADLP<P, B, S, Types ...>::ADLP(int n) {
       fbo += field_sizes[k] * num_objects;
     else
       fbo += field_sizes[k] * packing;
-      
     field_base_offsets[k + 1] = fbo; 
   }
   /* 
@@ -207,7 +204,6 @@ int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
     field_offset = 0;
   }
   else {
-    //    stride_set = stride > 1 ? i % stride : 0;
     stride_set = i % stride;
     stride_set_base_offset = stride_set * stride_set_size;
     if (packing == -1) {

@@ -26,18 +26,52 @@ __host__ __device__ void ADLP<P, B, S, Types ...>::calcObjSize() {
   for (unsigned i = 0; i < num_fields; i++)
     total_size += field_sizes[i];
   base_object_size = total_size;
-  object_size = total_size * packing;
+  if (packing == -1)
+    object_size = base_object_size * num_objects;
+  else
+    object_size = base_object_size * packing;
 }  
 
 template <unsigned P, unsigned B, int S, class  ... Types>
-__host__ __device__ ADLP<P, B, S, Types ...>::ADLP(size_t n) {
+__host__ __device__ ADLP<P, B, S, Types ...>::ADLP(int n) {
   num_objects = n;
+#if 0
+  /* cerr is undefined in device code */
+  if (packing == 0 || block == 0 || stride == 0) {
+    cerr << "Fatal error: illegal parameter" << endl;
+    cerr << "ADLP parameters cannot be 0" << endl;
+    exit(0);
+  }
+  if (packing > n) {
+    cerr << "Fatal error: invalid packing size " << packing << endl;
+    cerr << "Packing size is must be <= number of objects" << endl;
+    exit(0);
+  }
+  if (block > n) {
+    cerr << "Fatal error: invalid block size " << block << endl;
+    cerr << "Block size must be <= number of objects" << endl;
+    exit(0);
+  }
+  if (stride > n) {
+    cerr << "Fatal error: invalid stride " << stride << endl;
+    cerr << "Stride must evenly divide number of objects and must be <= number of objects / 2" << endl;
+    exit(0);
+  }
+  if ((packing > (n / stride)) || (packing == -1 && stride > 1)) {
+    /* stride takes precedence over packing */
+    cerr << "Fatal Error: unsupported packing size" << endl;
+    exit(0);
+  }
+#endif
   calcFieldSizes(field_sizes, fields);
   calcObjSize();
   unsigned fbo = 0;
   field_base_offsets[0] = 0;
   for (unsigned k = 0; k < num_fields - 1; k++) {
-    fbo += field_sizes[k] * packing;
+    if (packing == -1)
+      fbo += field_sizes[k] * num_objects;
+    else
+      fbo += field_sizes[k] * packing;
     field_base_offsets[k + 1] = fbo; 
   }
   if (stride == -1) {
@@ -160,10 +194,16 @@ __host__ __device__ int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
     field_offset = 0;
   }
   else {
-    stride_set = stride > 1 ? i % stride : 0;
+    stride_set = i % stride;
     stride_set_base_offset = stride_set * stride_set_size;
-    object_base_offset = ((i / stride) / packing) * object_size;
-    field_offset = ((i / stride) % packing) * field_sizes[j];
+    if (packing == -1) {
+      object_base_offset = ((i / stride) / num_objects) * object_size;
+      field_offset = ((i / stride) % num_objects) * field_sizes[j];
+    }
+    else {
+      object_base_offset = ((i / stride) / packing) * object_size;
+      field_offset = ((i / stride) % packing) * field_sizes[j];
+    }
   }
 #ifdef DEBUG
     cout << "stride set offset = " << stride_set_base_offset << endl;
@@ -177,7 +217,11 @@ __host__ __device__ int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
 
 template <unsigned P, unsigned B, int S, class  ... Types>
 __host__ __device__ int ADLP<P, B, S, Types ...>::get_index(int t, int i, int j) {
-  unsigned block_base_offset = t * block * base_object_size; 
+  unsigned block_base_offset;
+  if (block == -1)
+    block_base_offset = t * num_objects * base_object_size;
+  else
+    block_base_offset = t * block * base_object_size;
   return block_base_offset + get_index(i, j);
 }
 

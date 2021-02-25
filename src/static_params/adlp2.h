@@ -12,7 +12,7 @@
 template <unsigned P = 1, unsigned B = 1, int S = 1, class ... Types>
 class ADLP {
 public:
-  __host__ __device__ ADLP(size_t = 1);
+  __host__ __device__ ADLP(int = 1);
   __host__ __device__ ~ADLP();
 
   __host__ __device__ unsigned getNumFields() { return num_fields; }

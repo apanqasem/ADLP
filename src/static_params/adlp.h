@@ -14,7 +14,7 @@
  * 
  * Let N = number of entries 
  * 
- *  1. 0 < P <= N or P == -1     
+ *  1. 0 < P <= N or P == -1; P must be <= number of stride sets    
  *  2. 0 < B <= N or B == -1
  *  3. 0 < S <= N or S == -1
  */
