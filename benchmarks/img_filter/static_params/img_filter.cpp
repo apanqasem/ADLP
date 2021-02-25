@@ -1,6 +1,7 @@
 #include<iomanip>
 #include<iostream>
 #include<fstream>
+#include<sys/time.h>
 
 using namespace std;
 
@@ -47,17 +48,24 @@ int main(int argc, char *argv[]) {
   unsigned num_pixels = atoi(argv[1]);
   
   pixel *src_img = (pixel *) malloc(sizeof(pixel) * num_pixels);
+  pixel *dst_img = (pixel *) malloc(sizeof(pixel) * num_pixels);
 
+  
   for (unsigned i = 0; i < num_pixels; i++) {
     src_img[i].r = 1.5f;
     src_img[i].g = (i + 1) * 0.3f;
     src_img[i].b = 1.5f;
   }
   
-  pixel *dst_img = (pixel *) malloc(sizeof(pixel) * num_pixels);
-  
+  timeval starttime, endtime;
+  gettimeofday(&starttime, NULL);
   filter(src_img, dst_img, num_pixels);
-  dump("img.txt", dst_img, num_pixels);
+  gettimeofday(&endtime, NULL);
+  const double runtime = endtime.tv_sec + endtime.tv_usec / 1000000.0 - (starttime.tv_sec + starttime.tv_usec / 1000000.0);
+
+  cout << "Filtering ..." << endl;
+  printf("compute time: %.3f s\n", runtime);
+  printf("%3.5f,%3.5f,%3.5f\n", dst_img[17].r, dst_img[17].g, dst_img[17].b);  
 
   return 0;
 }

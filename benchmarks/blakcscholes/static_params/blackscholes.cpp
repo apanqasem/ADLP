@@ -113,11 +113,7 @@ float RandFloat(float low, float high)
 ////////////////////////////////////////////////////////////////////////////////
 // Data configuration
 ////////////////////////////////////////////////////////////////////////////////
-const int OPT_N = 8000000;
 const int  NUM_ITERATIONS = 512;
-
-
-const int          OPT_SZ = OPT_N * sizeof(float);
 const float      RISKFREE = 0.02f;
 const float    VOLATILITY = 0.30f;
 
@@ -129,87 +125,67 @@ const float    VOLATILITY = 0.30f;
 int main(int argc, char **argv)
 {
 
+  if (argc < 2) {
+    fprintf(stderr, "usage: ./blackscholes options\n");
+    exit(0);
+  }
+  unsigned options = atoi(argv[1]);
+  int options_size = options * sizeof(float);
+  
   printf("blackscholes ...\n");
 
-    //'h_' prefix - CPU (host) memory space
-    float
+  //'h_' prefix - CPU (host) memory space
+  float
     //Results calculated by CPU for reference
     *h_CallResultCPU,
     *h_PutResultCPU,
-    //CPU copy of GPU results
-    *h_CallResultGPU,
-    *h_PutResultGPU,
     //CPU instance of input data
     *h_StockPrice,
     *h_OptionStrike,
     *h_OptionYears;
-
-    //'d_' prefix - GPU (device) memory space
-    float
-    //Results calculated by GPU
-    *d_CallResult,
-    *d_PutResult,
-    //GPU instance of input data
-    *d_StockPrice,
-    *d_OptionStrike,
-    *d_OptionYears;
-
-    double
-    delta, ref, sum_delta, sum_ref, max_delta, L1norm, gpuTime;
-
-
-    printf("initializing data...\n");
-    h_CallResultCPU = (float *)malloc(OPT_SZ);
-    h_PutResultCPU  = (float *)malloc(OPT_SZ);
-    h_CallResultGPU = (float *)malloc(OPT_SZ);
-    h_PutResultGPU  = (float *)malloc(OPT_SZ);
-    h_StockPrice    = (float *)malloc(OPT_SZ);
-    h_OptionStrike  = (float *)malloc(OPT_SZ);
-    h_OptionYears   = (float *)malloc(OPT_SZ);
-
-    srand(5347);
-
-    //Generate options set
-    for (unsigned i = 0; i < OPT_N; i++) {
-        h_CallResultCPU[i] = 0.0f;
-        h_PutResultCPU[i]  = -1.0f;
-        h_StockPrice[i]    = RandFloat(5.0f, 30.0f);
-        h_OptionStrike[i]  = RandFloat(1.0f, 100.0f);
-        h_OptionYears[i]   = RandFloat(0.25f, 10.0f);
-    }
-
-
-    printf("running calculations...\n\n");
-
-    timeval starttime, endtime;
-    gettimeofday(&starttime, NULL);
-
-    BlackScholesCPU(
-        h_CallResultCPU,
-        h_PutResultCPU,
-        h_StockPrice,
-        h_OptionStrike,
-        h_OptionYears,
-        RISKFREE,
-        VOLATILITY,
-        OPT_N
-    );
-
-    gettimeofday(&endtime, NULL);
-    const double runtime = endtime.tv_sec + endtime.tv_usec / 1000000.0 - (starttime.tv_sec + starttime.tv_usec / 1000000.0);
-    printf("compute time: %.3f s\n", runtime);
-
-    printf("Options count: %i\n", 2 * OPT_N);
-    printf("%3.5f,%3.5f\n", h_CallResultCPU[2047],h_PutResultCPU[3145]);  
-    
-    free(h_OptionYears);
-    free(h_OptionStrike);
-    free(h_StockPrice);
-    free(h_PutResultGPU);
-    free(h_CallResultGPU);
-    free(h_PutResultCPU);
-    free(h_CallResultCPU);
-
-    return 0;
+  
+  h_CallResultCPU = (float *)malloc(options_size);
+  h_PutResultCPU  = (float *)malloc(options_size);
+  h_StockPrice    = (float *)malloc(options_size);
+  h_OptionStrike  = (float *)malloc(options_size);
+  h_OptionYears   = (float *)malloc(options_size);
+  
+  srand(5347);
+  
+  //Generate options set
+  timeval starttime, endtime;
+  gettimeofday(&starttime, NULL);
+  for (unsigned i = 0; i < options; i++) {
+    h_CallResultCPU[i] = 0.0f;
+    h_PutResultCPU[i]  = -1.0f;
+    h_StockPrice[i]    = RandFloat(5.0f, 30.0f);
+    h_OptionStrike[i]  = RandFloat(1.0f, 100.0f);
+    h_OptionYears[i]   = RandFloat(0.25f, 10.0f);
+  }
+  BlackScholesCPU(
+		  h_CallResultCPU,
+		  h_PutResultCPU,
+		  h_StockPrice,
+		  h_OptionStrike,
+		  h_OptionYears,
+		  RISKFREE,
+		  VOLATILITY,
+		  options
+		  );
+  
+  gettimeofday(&endtime, NULL);
+  const double runtime = endtime.tv_sec + endtime.tv_usec / 1000000.0 - (starttime.tv_sec + starttime.tv_usec / 1000000.0);
+  printf("compute time: %.3f s\n", runtime);
+  
+  printf("Options count: %i\n", 2 * options);
+  printf("%3.5f,%3.5f\n", h_CallResultCPU[2047],h_PutResultCPU[3145]);  
+  
+  free(h_OptionYears);
+  free(h_OptionStrike);
+  free(h_StockPrice);
+  free(h_PutResultCPU);
+  free(h_CallResultCPU);
+  
+  return 0;
 }
 

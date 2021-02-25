@@ -123,11 +123,7 @@ float RandFloat(float low, float high)
 ////////////////////////////////////////////////////////////////////////////////
 // Data configuration
 ////////////////////////////////////////////////////////////////////////////////
-const int OPT_N = 8000000;
 const int  NUM_ITERATIONS = 512;
-
-
-const int          OPT_SZ = OPT_N * sizeof(float);
 const float      RISKFREE = 0.02f;
 const float    VOLATILITY = 0.30f;
 
@@ -136,19 +132,26 @@ const float    VOLATILITY = 0.30f;
 ////////////////////////////////////////////////////////////////////////////////
 // Main program
 ////////////////////////////////////////////////////////////////////////////////
-int main(int argc, char **argv)
-{
+int main(int argc, char **argv) {
 
-  printf("blackscholes ...\n");
-  printf("initializing data...\n");
+  if (argc < 2) {
+    fprintf(stderr, "usage: ./blackscholes options\n");
+    exit(0);
+  }
+  unsigned options = atoi(argv[1]);
+  int options_size = options * sizeof(float);
 
-  Inputs inputs(OPT_SZ);
-  Outputs outputs(OPT_SZ);
+  printf("blackscholes [ADLP AoS] ...\n");
+
+  
+  Inputs inputs(options_size);
+  Outputs outputs(options_size);
   
   srand(5347);
   
-  //Generate options set
-  for (unsigned i = 0; i < OPT_N; i++) {
+  timeval starttime, endtime;
+  gettimeofday(&starttime, NULL);
+  for (unsigned i = 0; i < options; i++) {
     outputs.set(i, call, 0.0f);
     outputs.set(i, call,-1.0f);
     
@@ -158,25 +161,19 @@ int main(int argc, char **argv)
     
   }
   
-
-    printf("running calculations...\n\n");
-
-    timeval starttime, endtime;
-    gettimeofday(&starttime, NULL);
-
-    BlackScholesCPU(
-	outputs,
-	inputs,
-        RISKFREE,
-        VOLATILITY,
-        OPT_N
-    );
+  BlackScholesCPU(
+		  outputs,
+		  inputs,
+		  RISKFREE,
+		  VOLATILITY,
+		  options
+		  );
 
     gettimeofday(&endtime, NULL);
     const double runtime = endtime.tv_sec + endtime.tv_usec / 1000000.0 - (starttime.tv_sec + starttime.tv_usec / 1000000.0);
     printf("compute time: %.3f s\n", runtime);
 
-    printf("Options count: %i\n", 2 * OPT_N);
+    printf("Options count: %i\n", 2 * options);
     printf("%3.5f,%3.5f\n", outputs.get<float>(2047,call),outputs.get<float>(3145,put));  
     
     return 0;

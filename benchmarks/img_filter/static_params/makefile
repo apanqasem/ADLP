@@ -1,10 +1,10 @@
 include ../../Makefile.conf
 
-TARGETS = img_filter img_filter_aos img_filter_soa
+TARGETS = img_filter img_filter_adlp_AoS img_filter_adlp_SoA
 all: $(TARGETS)
 
-img_filter_adlp: img_filter_aos.cpp
-img_filter_adlp: img_filter_soa.cpp
+img_filter_adlp_AoS: img_filter_adlp_AoS.cpp
+img_filter_adlp_SoA: img_filter_adlp_SoA.cpp
 img_filter: img_filter.cpp
 
 %: %.cpp
