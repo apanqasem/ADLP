@@ -20,7 +20,7 @@ __host__ __device__ calcFieldSizes(size_t v[], std::tuple<Types...>& fields) {
  *********************/
 
 /* helper function called at construction */
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ void ADLP<P, B, S, Types ...>::calcObjSize() {  
   int total_size = 0;
   for (unsigned i = 0; i < num_fields; i++)
@@ -32,7 +32,7 @@ __host__ __device__ void ADLP<P, B, S, Types ...>::calcObjSize() {
     object_size = base_object_size * packing;
 }  
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ ADLP<P, B, S, Types ...>::ADLP(int n) {
   num_objects = n;
 #if 0
@@ -86,7 +86,7 @@ __host__ __device__ ADLP<P, B, S, Types ...>::ADLP(int n) {
 /********************* 
  *   Destructors    *
  *********************/
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ ADLP<P, B, S, Types ...>::~ADLP() {
   operator delete(base_ptr);
 }
@@ -95,7 +95,7 @@ __host__ __device__ ADLP<P, B, S, Types ...>::~ADLP() {
 /**************** 
  *   Getters    *
  ****************/
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 __host__ __device__ auto ADLP<P, B, S, Types ...>::get(int i, int j) {
   int index = get_index(i, j); 
@@ -103,7 +103,7 @@ __host__ __device__ auto ADLP<P, B, S, Types ...>::get(int i, int j) {
   return *((T *) elem_ptr);  
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 __host__ __device__ auto ADLP<P, B, S, Types ...>::get_from_block(int t, int i, int j) {
   int index = get_index(t, i, j); 
@@ -114,7 +114,7 @@ __host__ __device__ auto ADLP<P, B, S, Types ...>::get_from_block(int t, int i, 
   return *((T *) elem_ptr);  
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 __host__ __device__ auto ADLP<P, B, S, Types...>::operator()(int i, int j) {
   int index = get_index(i, j); 
@@ -125,7 +125,7 @@ __host__ __device__ auto ADLP<P, B, S, Types...>::operator()(int i, int j) {
 /**************** 
  *   Setters    *
  ****************/
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 __host__ __device__ void ADLP<P, B, S, Types ...>::set(int i, int j, T val) {
   int index = get_index(i, j);
@@ -137,7 +137,7 @@ __host__ __device__ void ADLP<P, B, S, Types ...>::set(int i, int j, T val) {
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template <typename T>
 __host__ __device__ void ADLP<P, B, S, Types ...>::set_in_block(int t, int i, int j, T val) {
   int index = get_index(t, i, j);
@@ -149,7 +149,7 @@ __host__ __device__ void ADLP<P, B, S, Types ...>::set_in_block(int t, int i, in
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ auto& ADLP<P, B, S, Types...>::operator()(int i, int j) {
   int index = get_index(i, j); 
   void *elem_ptr = base_ptr + index;
@@ -162,14 +162,14 @@ __host__ __device__ auto& ADLP<P, B, S, Types...>::operator()(int i, int j) {
 /******************************* 
  *         Indexing            *
  *******************************/
-template<unsigned P, unsigned B, int S, class  ... Types>
+template<int P, int B, int S, class  ... Types>
 template<std::size_t i,
 	 typename std::enable_if<(i == sizeof...(Types)), void>::type* dummy>
 __host__ __device__ auto ADLP<P, B, S, Types...>::adlp_get(void *elem_ptr, int field_index) {
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 template<std::size_t i,
 	  typename std::enable_if<(i < sizeof...(Types)), void>::type* dummy>
 __host__ __device__ auto ADLP<P, B, S, Types...>::adlp_get(void *elem_ptr, int field_index) {
@@ -181,7 +181,7 @@ __host__ __device__ auto ADLP<P, B, S, Types...>::adlp_get(void *elem_ptr, int f
   adlp_get<i + 1>(elem_ptr, field_index);
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
   int stride_set;
   unsigned stride_set_base_offset;
@@ -215,7 +215,7 @@ __host__ __device__ int ADLP<P, B, S, Types ...>::get_index(int i, int j) {
 }
 
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ int ADLP<P, B, S, Types ...>::get_index(int t, int i, int j) {
   unsigned block_base_offset;
   if (block == -1)
@@ -235,7 +235,7 @@ __host__ __device__ int ADLP<P, B, S, Types ...>::get_index(int t, int i, int j)
 /*
  * Dump ADLP parameters to stdout 
  */
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ void ADLP<P, B, S, Types...>::dump_params(bool verbose) {
   if (verbose) {
     cout << endl << "*** ADLP object ***" << endl; 
@@ -251,7 +251,7 @@ __host__ __device__ void ADLP<P, B, S, Types...>::dump_params(bool verbose) {
   return;
 }
 
-template <unsigned P, unsigned B, int S, class  ... Types>
+template <int P, int B, int S, class  ... Types>
 __host__ __device__ void ADLP<P, B, S, Types...>::printFieldSizes() {
   int total_size = 0;
   for (unsigned i = 0; i < num_fields; i++)

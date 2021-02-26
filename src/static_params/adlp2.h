@@ -9,7 +9,7 @@
 #include<iostream>
 #include<tuple>
 
-template <unsigned P = 1, unsigned B = 1, int S = 1, class ... Types>
+template <int P = 1, int B = 1, int S = 1, class ... Types>
 class ADLP {
 public:
   __host__ __device__ ADLP(int = 1);
@@ -65,8 +65,8 @@ private:
   __host__ __device__ int get_index(int i, int j);
   __host__ __device__ int get_index(int t, int i, int j);
   
-  static const unsigned packing = P;
-  static const unsigned block = B;
+  static const int packing = P;
+  static const int block = B;
   static const int stride = S;
   unsigned stride_set_size;
 
