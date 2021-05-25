@@ -72,8 +72,10 @@ ADLP<P, S, Types ...>::ADLP(int n) {
 
   unsigned objs_in_stride_set = (num_objects % stride ? num_objects / stride + 1 : num_objects / stride);
   unsigned pad_objs = 0;
-  if (objs_in_stride_set % packing)
-    pad_objs = packing - (objs_in_stride_set % packing);
+  if (packing != -1) {
+    if (objs_in_stride_set % packing)
+      pad_objs = packing - (objs_in_stride_set % packing);
+  }
   objs_in_stride_set += pad_objs;
   /* 
    * @apan 02/15/21
@@ -178,6 +180,9 @@ int ADLP<P, S, Types ...>::get_index(int i, int j) {
    * stride == -1 is meant to specify a stride of size N 
    * feature is currently unused; may incorporate in future 
    */ 
+  if (packing == -1) {
+    return field_base_offsets[j] + (i * field_offset);
+  }
   if (stride == -1) {
     stride_set = i;
     stride_set_base_offset = stride_set * stride_set_size;
@@ -187,16 +192,19 @@ int ADLP<P, S, Types ...>::get_index(int i, int j) {
   else {
     stride_set = i % stride;
     stride_set_base_offset = stride_set * stride_set_size;
+    unsigned stride_pos = i / stride;
     if (packing == -1) {
-      object_base_offset = ((i / stride) / num_objects) * object_size;
-      field_offset = ((i / stride) % num_objects) * field_sizes[j];
+      object_base_offset = 0;
+      field_offset = i * field_sizes[j];
+      //      object_base_offset = ((i / stride) / num_objects) * object_size;
+      //      field_offset = ((i / stride) % num_objects) * field_sizes[j];
     }
     else {
       /* find the object in the stride set */
-      object_base_offset = ((i / stride) / packing) * object_size;
+      object_base_offset = (stride_pos / packing) * object_size;
 
       /* find the position of object in pack */
-      field_offset = ((i / stride) % packing) * field_sizes[j];
+      field_offset = (stride_pos % packing) * field_sizes[j];
     }
   }
 
@@ -206,7 +214,8 @@ int ADLP<P, S, Types ...>::get_index(int i, int j) {
   cout << "field base offset[" << j << "]= " << field_base_offsets[j] << endl;
   cout << "field offset = " << field_offset << endl;
 #endif
-    return (stride_set_base_offset + object_base_offset + field_base_offsets[j] + field_offset);
+  //  cout << stride_set_base_offset + object_base_offset + field_base_offsets[j] + field_offset << endl;
+  return (stride_set_base_offset + object_base_offset + field_base_offsets[j] + field_offset);
 }
 
 

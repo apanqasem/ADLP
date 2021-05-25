@@ -35,14 +35,14 @@ static void copy(Img& src_img, Img&dst_img) {
 
 static void filter(Img& src_img, Img& dst_img) {
   unsigned n = src_img.getNumObjects();
-  for (unsigned int i = 0; i < n; i++) {
-    float v0 = (src_img.get<float>(i, 0) / src_img.get<float>(i, 1) + (F0 + F1 * F1) *
-  		src_img.get<float>(i, 2)) / (F1 * src_img.get<float>(i, 2));
-    float v1 = v0 - F1 * src_img.get<float>(i, 2);
+  for (unsigned int i = 1; i < n - 1; i++) {
+    float v0 = (src_img.get<float>(i - 1, 0) / src_img.get<float>(i, 1) + (F0 + F1 * F1) *
+  		src_img.get<float>(i + 1, 2)) / (F1 * src_img.get<float>(i + 1, 2));
+    float v1 = v0 - F1 * src_img.get<float>(i + 1, 2);
 
-    dst_img.set(i, 0, src_img.get<float>(i, 0) * v0 - src_img.get<float>(i, 1) * F1 * v1);
-    dst_img.set(i, 1, src_img.get<float>(i, 1) * F1 * (1.0f - v1) - src_img.get<float>(i, 0));
-    dst_img.set(i, 2, v0);
+    dst_img.set(i, 0, src_img.get<float>(i - 1, 0) * v0 - src_img.get<float>(i, 1) * F1 * v1);
+    dst_img.set(i, 1, src_img.get<float>(i, 1) * F1 * (1.0f - v1) - src_img.get<float>(i - 1, 0));
+    dst_img.set(i + 1, 2, v0);
   }
   return;
 }
@@ -84,7 +84,8 @@ int main(int argc, char *argv[]) {
   
   timeval starttime, endtime;
   gettimeofday(&starttime, NULL);
-  filter(src_img, dst_img);
+  for (unsigned i = 0; i < 2; i++) 
+    filter(src_img, dst_img);
   gettimeofday(&endtime, NULL);
   const double runtime = endtime.tv_sec + endtime.tv_usec / 1000000.0 - (starttime.tv_sec + starttime.tv_usec / 1000000.0);
 

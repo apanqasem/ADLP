@@ -15,13 +15,13 @@ const float F0 = 0.02f;
 const float F1 = 0.30f;
 
 void filter(pixel *src_img, pixel *dst_img, unsigned num_pixels) {
-  for (unsigned int i = 0; i < num_pixels; i++) {
-    float v0 = (src_img[i].r / src_img[i].g + (F0 + F1 * F1) *
-		src_img[i].b) / (F1 * src_img[i].b);
-    float v1 = v0 - F1 * src_img[i].b;
+  for (unsigned int i = 1; i < num_pixels - 1; i++) {
+    float v0 = (src_img[i - 1].r / src_img[i].g + (F0 + F1 * F1) *
+		src_img[i + 1].b) / (F1 * src_img[i + 1].b);
+    float v1 = v0 - F1 * src_img[i + 1].b;
     
-    dst_img[i].r = (src_img[i].r * v0 - src_img[i].g * F1 * v1);
-    dst_img[i].g  = (src_img[i].g * F1 * (1.0f - v1) - src_img[i].r);
+    dst_img[i].r = (src_img[i - 1].r * v0 - src_img[i].g * F1 * v1);
+    dst_img[i].g  = (src_img[i].g * F1 * (1.0f - v1) - src_img[i - 1].r);
     dst_img[i].b = v0;
   }
 }

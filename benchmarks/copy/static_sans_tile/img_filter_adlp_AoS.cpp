@@ -12,10 +12,7 @@ struct pixel {
   float b;
 };
 
-const int PACK = __PACK;
-const int STRIDE = 1;
-
-using Img = ADLP<PACK, STRIDE, float,float,float>;
+using Img = ADLP<1, 1, float,float,float>;
 const int red = 0, green = 1, blue = 2;
 
 const float F0 = 0.02f;

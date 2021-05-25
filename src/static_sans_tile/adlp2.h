@@ -18,8 +18,8 @@ public:
   __host__ __device__ unsigned getNumFields() { return num_fields; }
   __host__ __device__ unsigned getNumObjects() { return num_objects; }
 
-  __host__ __device__ unsigned getPackingFactor() { return packing;}; 
-  __host__ __device__ unsigned getStride() { return stride; };
+  __host__ __device__ int getPackingFactor() { return packing;}; 
+  __host__ __device__ int getStride() { return stride; };
 
   __host__ __device__ size_t getObjectSize() { return object_size; }
   __host__ __device__ size_t getBaseObjectSize() { return base_object_size; }

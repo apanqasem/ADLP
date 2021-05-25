@@ -35,26 +35,26 @@ __host__ __device__ void ADLP<P, S, Types ...>::calcObjSize() {
 template <int P, int S, class  ... Types>
 __host__ __device__ ADLP<P, S, Types ...>::ADLP(int n) {
   num_objects = n;
-#if 0
+#if 1
   /* cerr is undefined in device code */
   if (packing == 0 || stride == 0) {
-    cerr << "Fatal error: illegal parameter" << endl;
-    cerr << "ADLP parameters cannot be 0" << endl;
+    //cerr << "Fatal error: illegal parameter" << endl;
+    //    cerr << "ADLP parameters cannot be 0" << endl;
     exit(0);
   }
   if (packing > n) {
-    cerr << "Fatal error: invalid packing size " << packing << endl;
-    cerr << "Packing size is must be <= number of objects" << endl;
+    //cerr << "Fatal error: invalid packing size " << packing << endl;
+    //cerr << "Packing size is must be <= number of objects" << endl;
     exit(0);
   }
   if (stride > n) {
-    cerr << "Fatal error: invalid stride " << stride << endl;
-    cerr << "Stride must evenly divide number of objects and must be <= number of objects / 2" << endl;
+    //cerr << "Fatal error: invalid stride " << stride << endl;
+    // cerr << "Stride must evenly divide number of objects and must be <= number of objects / 2" << endl;
     exit(0);
   }
   if ((packing > (n / stride)) || (packing == -1 && stride > 1)) {
     /* stride takes precedence over packing */
-    cerr << "Fatal Error: unsupported packing size" << endl;
+    //cerr << "Fatal Error: unsupported packing size" << endl;
     exit(0);
   }
 #endif
@@ -69,12 +69,27 @@ __host__ __device__ ADLP<P, S, Types ...>::ADLP(int n) {
       fbo += field_sizes[k] * packing;
     field_base_offsets[k + 1] = fbo; 
   }
+  unsigned objs_in_stride_set = (num_objects % stride ? num_objects / stride + 1 : num_objects / stride);
+  unsigned pad_objs = 0;
+  if (packing != -1) {
+    if (objs_in_stride_set % packing)
+      pad_objs = packing - (objs_in_stride_set % packing);
+  }
+  objs_in_stride_set += pad_objs;
+  /* 
+   * @apan 02/15/21
+   * stride == -1 is meant to specify a stride of size N 
+   * feature is currently unused; may incorporate in future 
+   */ 
   if (stride == -1) {
     stride_set_size = base_object_size;
   } else {
-    stride_set_size = (n / stride) * base_object_size;
+    stride_set_size = objs_in_stride_set * base_object_size;
   }
-  base_ptr = operator new(base_object_size * n);
+
+  unsigned padding_factor = pad_objs * stride * base_object_size;
+  base_ptr = operator new(base_object_size * n + padding_factor);
+  //  base_ptr = operator new(base_object_size * n);
 }
 
 
@@ -169,8 +184,11 @@ __host__ __device__ int ADLP<P, S, Types ...>::get_index(int i, int j) {
     stride_set = i % stride;
     stride_set_base_offset = stride_set * stride_set_size;
     if (packing == -1) {
-      object_base_offset = ((i / stride) / num_objects) * object_size;
-      field_offset = ((i / stride) % num_objects) * field_sizes[j];
+      object_base_offset = 0;
+      field_offset = i * field_sizes[j];
+      //      object_base_offset = ((i / stride) / num_objects) * object_size;
+      //      field_offset = ((i / stride) % num_objects) * field_sizes[j];
+      return field_base_offsets[j] + field_offset;
     }
     else {
       object_base_offset = ((i / stride) / packing) * object_size;

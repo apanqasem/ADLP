@@ -22,11 +22,11 @@
 
 #include<static_sans_tile/adlp.h>
 
-//const int P = __PACK;
-const int P = 4;
+const int P = __PACK;
+const int S = __STRIDE;
 
-using Inputs = ADLP<P, 16, float, float, float>;
-using Outputs = ADLP<P, 16, float, float>;
+using Inputs = ADLP<P, S, float, float, float>;
+using Outputs = ADLP<P, S, float, float>;
 
 static const int stock = 0, opts_strike = 1, opts_years = 2; 
 static const int call = 0, put = 1;

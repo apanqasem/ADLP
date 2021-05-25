@@ -37,6 +37,7 @@ extern "C" void BlackScholesCPU(
 // Process an array of OptN options on GPU
 ////////////////////////////////////////////////////////////////////////////////
 #include "BlackScholes_kernel.cuh"
+#include "blackscholes_ca.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Helper function, returning uniformly distributed
@@ -51,7 +52,7 @@ float RandFloat(float low, float high)
 ////////////////////////////////////////////////////////////////////////////////
 // Data configuration
 ////////////////////////////////////////////////////////////////////////////////
-const int  NUM_ITERATIONS = 512;
+const int  NUM_ITERATIONS = 1024;
 const float      RISKFREE = 0.02f;
 const float    VOLATILITY = 0.30f;
 
@@ -125,7 +126,7 @@ int main(int argc, char **argv) {
   gettimeofday(&starttime, NULL);
   
   for (i = 0; i < NUM_ITERATIONS; i++) {
-      BlackScholesGPU<<<DIV_UP(options, 128), 128>>>(
+      BlackScholesGPU<<<DIV_UP(options, 1024), 1024>>>(
 						     d_CallResult,
 						     d_PutResult,
 						     d_StockPrice,
